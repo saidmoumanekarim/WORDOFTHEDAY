@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>كلمة اليوم</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 60px;
+      line-height: 1.9;
+    }
+    
+    .logo-container {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .logo {
+      max-width: 150px;
+      height: auto;
+    }
+
+    .section {
+      margin-bottom: 18px;
+    }
+    
+    .date-display {
+      background: #f2f2f2;
+      border: none;
+      padding: 12px 18px;
+      font-size: 18px;
+      font-weight: bold;
+      border-radius: 6px;
+    }
+
+    button {
+      background: #f2f2f2;
+      border: none;
+      padding: 12px 18px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+      text-align: right;
+      border-radius: 6px;
+    }
+    button:hover {
+      background: #e0e0e0;
+    }
+    .content {
+      display: none;
+      padding: 12px 18px;
+      font-size: 22px;
+    }
+    .word {
+      font-size: 48px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<!-- --- I have updated this line with the NEW logo link --- -->
+<div class="logo-container">
+  <img src="https://i.imgur.com/J8Ift0D.png" alt="School Logo" class="logo">
+</div>
+<!-- --- End of logo section --- -->
+
+<div class="section">
+  <div class="date-display">
+    📅 التاريخ: <span id="date">Loading...</span>
+  </div>
+</div>
+
+<div class="section">
+  <button onclick="toggle('word')">📘 كلمة اليوم</button>
+  <div class="content word" id="word">Loading...</div>
+</div>
+<div class="section">
+  <button onclick="toggle('definition')">📖 التعريف</button>
+  <div class="content" id="definition"></div>
+</div>
+<div class="section">
+  <button onclick="toggle('example1')">✏️ مثال ١</button>
+  <div class="content" id="example1"></div>
+</div>
+<div class="section">
+  <button onclick="toggle('example2')">✏️ مثال ٢</button>
+  <div class="content" id="example2"></div>
+</div>
+<div class="section">
+  <button onclick="toggle('unscramble')">🔀 رتّب الجملة</button>
+  <div class="content" id="unscramble"></div>
+</div>
+<div class="section">
+  <button onclick="toggle('answer')">✅ الإجابة الصحيحة</button>
+  <div class="content" id="answer"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.3.0/papaparse.min.js"></script>
+
+<script>
+  // No changes were needed to the script part.
+  const opened = {
+    definition: false,
+    example1: false,
+    example2: false,
+    unscramble: false
+  };
+
+  function toggle(id) {
+    if (id === "answer") {
+      const allOpened = Object.values(opened).every(v => v);
+      if (!allOpened) {
+        alert("🔒 افتح التعريف والأمثلة وترتيب الجملة أولاً");
+        return;
+      }
+    }
+    const el = document.getElementById(id);
+    el.style.display =
+      el.style.display === "none" || el.style.display === ""
+        ? "block"
+        : "none";
+    if (opened.hasOwnProperty(id)) {
+      opened[id] = true;
+    }
+  }
+
+  const sheetURL =
+    "https://docs.google.com/spreadsheets/d/e/2PACX-1vQq1zpS7lbUpK3XS6N0PTMVCjH23AAX9XyDjP73aXDvG-3X-pMCd8DxrQHO3xN0RSZK0FPWKm3g_O3P/pub?output=csv";
+
+  Papa.parse(sheetURL, {
+    download: true,
+    header: true,
+    complete: function(results) {
+      const words = results.data.filter(row => row.WORD && row.WORD.trim());
+      
+      const today = new Date();
+      const day = String(today.getDate()).padStart(2, '0');
+      const month = String(today.getMonth() + 1).padStart(2, '0');
+      const year = String(today.getFullYear()).slice(-2);
+      const formattedToday = `${day}-${month}-${year}`;
+      
+      let todaysWord = words.find(word => word.DATE === formattedToday);
+
+      if (!todaysWord) {
+          console.log("No word found for today. Using fallback rotation.");
+          const dayOfYear = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / (1000 * 60 * 60 * 24));
+          const index = dayOfYear % words.length;
+          todaysWord = words[index];
+      }
+
+      document.getElementById("date").textContent       = todaysWord.DATE || "";
+      document.getElementById("word").textContent       = todaysWord.WORD || "";
+      document.getElementById("definition").textContent = todaysWord.DEFINITION || "";
+      document.getElementById("example1").textContent   = todaysWord.EXAMPLE_1 || "";
+      document.getElementById("example2").textContent   = todaysWord.EXAMPLE_2 || "";
+      document.getElementById("unscramble").textContent = todaysWord.SCRAMBLED || "";
+      document.getElementById("answer").textContent     = todaysWord.ANSWER || "";
+    },
+    error: function(err) {
+        document.getElementById("word").textContent = "خطأ في تحميل البيانات";
+        console.error(err);
+    }
+  });
+</script>
+
+</body>
+</html>
